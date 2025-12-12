@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ZykaHouse • Explore Menu</title>
+
+  <!-- Reuse dashboard design -->
+  <link rel="stylesheet" href="user.css"/>
+
+  <style>
+    /* ===== Menu page design (Dashboard-style) ===== */
+
+    /* Page layout */
+    .menu-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .menu-shell { grid-template-columns: 1fr; }
+      .aside { order: -1; }
+    }
+
+    /* Delivery / Pickup tabs */
+    .tabs { display: flex; gap: 10px; margin-bottom: 12px; }
+    .tab {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: var(--shadow-1);
+      font-weight: 700;
+    }
+    .tab.secondary {
+      opacity: 0.8;
+      background: linear-gradient(180deg, #ffffff, #fff7ee);
+      cursor: pointer;
+    }
+    .muted { opacity: 0.82; font-size: 0.9rem; }
+
+    /* ===== Two-column menu grid ===== */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 900px){
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Menu item card */
+    .menu-row {
+      display: grid;
+      grid-template-columns: 1fr 160px;
+      gap: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow-1);
+      padding: 14px;
+      transition: box-shadow 0.18s ease, transform 0.04s ease;
+    }
+    .menu-row:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+
+    .menu-row .details { display: grid; gap: 6px; min-width: 0; }
+    .menu-row .title { font-weight: 800; line-height: 1.2; }
+    .menu-row .price { font-weight: 800; color: var(--accent); }
+    .menu-row .desc { font-size: 0.95rem; opacity: 0.9; line-height: 1.35; }
+
+    .photo-wrap { position: relative; border-radius: 12px; overflow: hidden; }
+    .photo-wrap img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+      background: #f3f4f6;
+      border: 1px solid var(--line);
+    }
+
+    /* Favorite (heart) button - top-right */
+    .fav-btn {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      font-size: 18px;
+      color: #475569; /* neutral */
+      transition: transform .06s ease, background .12s ease;
+    }
+    .fav-btn:hover { transform: translateY(-2px); }
+    .fav-btn.fav {
+      color: #ef4444; /* red */
+      background: rgba(239,68,68,0.08);
+      border-color: rgba(239,68,68,0.2);
+      box-shadow: 0 6px 18px rgba(239,68,68,0.08);
+    }
+
+    /* Default + button (bottom right) */
+    .plus-btn {
+      position: absolute;
+      right: 10px; bottom: 10px;
+      width: 44px; height: 44px; border-radius: 999px;
+      background: #fff;
+      border: 2px solid var(--line);
+      display: grid; place-items: center;
+      font-size: 24px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: transform .06s ease;
+    }
+    .plus-btn:hover { transform: scale(1.05); }
+
+    /* Round count button (shown after auto-hide when qty>=1) */
+    .count-btn {
+      position: absolute;
+      right: 10px; bottom: 10px;
+      width: 44px; height: 44px; border-radius: 999px;
+      background: #0f172a; color: #fff; font-weight: 900;
+      border: 2px solid #0f172a;
+      display: none; place-items: center;
+      box-shadow: 0 8px 22px rgba(0,0,0,.18);
+      cursor: pointer;
+    }
+    .count-btn.show { display: grid; }
+
+    /* Quick controls shown for 5 seconds after changes */
+    .quick-ctrl {
+      position: absolute;
+      right: 8px; bottom: 8px;
+      display: none; align-items: center; gap: 8px;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow-1);
+    }
+    .quick-ctrl.show { display: flex; }
+    .ctrl-btn {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff;
+      display: grid; place-items: center; cursor: pointer; font-weight: 900;
+    }
+    .ctrl-count { min-width: 18px; text-align: center; font-weight: 800; }
+
+    /* Cart sidebar */
+    .aside { position: sticky; top: 84px; height: fit-content; }
+    .cart-box {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-1);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .cart-line { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; }
+    .cart-line img {
+      width: 40px; height: 40px; object-fit: cover;
+      border-radius: 8px; background: #f3f4f6; border: 1px solid var(--line);
+    }
+    .cart-title { font-weight: 700; font-size: 0.98rem; }
+    .qty-controls { display: flex; gap: 6px; align-items: center; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .qty-num { min-width: 18px; text-align: center; font-weight: 800; }
+    .trash { cursor: pointer; opacity: 0.7; }
+    .totals { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 6px; }
+    .line { display: flex; justify-content: space-between; font-size: 0.95rem; }
+    .line strong { font-weight: 900; }
+    .cta { margin-top: 10px; width: 100%; }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <h2 id="welcome">Explore Menu</h2>
+  <div class="brand">🥗 ZykaHouse</div>
+  <nav class="nav-right">
+    <span class="cart-pill">🛒 <span id="cart-count">0</span></span>
+    <a class="btn small" href="/web-user/dashboard.html">← Back to Dashboard</a>
+  </nav>
+</header>
+
+<main class="shell">
+  <section class="menu-shell">
+    <!-- LEFT: Menu list -->
+    <div class="card" style="display:grid; gap:12px; padding:14px">
+      <div class="tabs">
+        <span class="tab">Delivery <span class="muted">(15–30 mins)</span></span>
+        <span class="tab secondary">Pick-up</span>
+      </div>
+      <div id="menu-list" class="menu-grid"></div>
+    </div>
+
+    <!-- RIGHT: Cart sidebar -->
+    <aside class="aside">
+      <div class="cart-box">
+        <h3 style="margin:0 0 6px">Your items</h3>
+        <div id="cart-lines" style="display:grid; gap:10px"></div>
+        <div class="totals">
+          <div class="line"><span>Subtotal</span><span id="subtotal">৳0</span></div>
+          <div class="line"><span>Standard delivery</span><span id="delivery">৳40</span></div>
+          <div class="line"><span>Service fee</span><span id="service">৳4</span></div>
+          <div class="line"><strong>Total</strong><strong id="grand">৳44</strong></div>
+          <button class="btn-cta cta" id="review-btn">Review payment and address</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="foot">© <span id="year"></span> ZykaHouse</footer>
+
+<script>
+  window.API_BASE = 'http://localhost/php-api';
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('welcome').textContent = 'Explore Menu';
+
+  function setHeaderCartCount(){
+    const c = (JSON.parse(localStorage.getItem('cart')||'[]')||[]).reduce((s,i)=>s+i.qty,0);
+    const el = document.getElementById('cart-count'); if (el) el.textContent = c;
+  }
+
+  const CART_KEY = 'cart';
+  const FAV_KEY  = 'favorites';
+
+  function readCart(){ try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } }
+  function writeCart(cart){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); setHeaderCartCount(); }
+
+  function readFavs(){ try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; } }
+  function writeFavs(arr){ localStorage.setItem(FAV_KEY, JSON.stringify(arr)); }
+
+  function isFav(id){ return readFavs().indexOf(id) !== -1; }
+  function toggleFav(id){
+    const f = readFavs();
+    const idx = f.indexOf(id);
+    if (idx === -1) { f.push(id); } else { f.splice(idx,1); }
+    writeFavs(f);
+    updateFavButton(id);
+  }
+  function updateFavButton(id){
+    const btn = document.getElementById(`fav-${id}`);
+    if (!btn) return;
+    if (isFav(id)) { btn.classList.add('fav'); btn.setAttribute('aria-pressed','true'); }
+    else { btn.classList.remove('fav'); btn.setAttribute('aria-pressed','false'); }
+  }
+
+  /* ---------- IMAGE OVERRIDES + FALLBACKS ---------- */
+  // Local image map; these win over DB image_url and help when names have extra text
+  const IMAGE_OVERRIDES = {
+    /* previous */
+    'chicken-cutlet':               '/web-user/img/menu/chicken-cutlet.jpeg',
+    'beef-shashlik':                '/web-user/img/menu/beef-shashlik.jpeg',
+    'vegetable-roll':               '/web-user/img/menu/vegetable-roll.jpeg',
+    'chicken-sandwich':             '/web-user/img/menu/chicken-sandwich.jpeg',
+    'paratha-with-chicken-curry':   '/web-user/img/menu/paratha-with-chicken-curry.jpeg',
+    'paratha-with-beef-bhuna':      '/web-user/img/menu/paratha-with-beef-bhuna.jpeg',
+    'tandoori-roti':                '/web-user/img/menu/tandoori-roti.jpeg',
+    'daal-fry':                     '/web-user/img/menu/Daal-Fry.jpeg',
+    'mixed-vegetable-curry':        '/web-user/img/menu/mixed-vegetable-curry.jpeg',
+    'dim-bharta':                   '/web-user/img/menu/dim-bharta.jpeg',
+    'egg-bhuna':                    '/web-user/img/menu/egg-bhuna.jpeg',
+    'nona-ilish-vorta':             '/web-user/img/menu/nona-ilish-vorta.jpeg',
+    'begun-bharta':                 '/web-user/img/menu/begun-bharta.jpeg',
+    'alu-bharta':                   '/web-user/img/menu/alu-harta.jpeg',       // filename you provided
+    'potol-vaja':                   '/web-user/img/menu/potol-vaja.png',
+    'chicken-butter-masala':        '/web-user/img/menu/chicken-butter-masala.jpeg',
+    /* NEW list */
+    'chicken-rezala':               '/web-user/img/menu/chicken-rezala.jpeg',
+    'chicken-korma':                '/web-user/img/menu/chicken-orma.jpeg',
+    'mutton-curry':                 '/web-user/img/menu/mutton-curry.jpeg',
+    'beef-curry':                   '/web-user/img/menu/beef-curry.jpeg',
+    'chicken-grill':                '/web-user/img/menu/chicken-grill.jpeg',
+    'broiler-chicken-curry':        '/web-user/img/menu/broiler-chicken-curry.jpeg',
+    'chicken-jhal-fry':             '/web-user/img/menu/chicken-jhal-fry.jpeg',
+    'beef-bhuna':                   '/web-user/img/menu/beef-bhuna.jpeg',
+    'chicken-roast':                '/web-user/img/menu/chicken-roast.jpeg',
+    'chicken-curry':                '/web-user/img/menu/chicken-curry.jpeg',
+    'khichuri-with-chicken-roast':  '/web-user/img/menu/khichuri-with-chicken-roast.jpeg',
+    'khichuri-with-beef-curry':     '/web-user/img/menu/khichuri-with-beef-curry.jpeg',
+    'plain-bhuna-khichuri':         '/web-user/img/menu/Plain-bhuna-khichuri.jpeg',
+    'mutton-haleem':                '/web-user/img/menu/Mutton-Haleem.jpeg',
+    'beef-haleem-with-tandoori-roti':'/web-user/img/menu/Beef-Haleem-with-Tandoori-Roti.jpeg',
+    'morog-polao':                  '/web-user/img/menu/Morog-Polao.jpeg',
+    'egg-tehari':                   '/web-user/img/menu/Egg-Tehari.jpeg',
+    'chicken-tehari':               '/web-user/img/menu/Chicken-Tehari.jpeg'
+  };
+  const EXT_PREFS = ['webp','jpg','jpeg','png'];
+
+  function slugify(name){
+    return String(name)
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g,'')
+      .toLowerCase()
+      .replace(/&/g,'and')
+      .replace(/[^a-z0-9\s-]/g,'')
+      .trim()
+      .replace(/\s+/g,'-');
+  }
+
+  // Remove ( ... ) and drop subtitle parts after hyphens
+  function normalizeTitle(name){
+    let s = String(name);
+    s = s.replace(/\([^)]*\)/g, ' ');
+    s = s.replace(/[–—]/g, '-');
+    s = s.replace(/-\s*.*/, ' ');
+    s = s.replace(/\s{2,}/g, ' ');
+    return s.trim();
+  }
+
+  // Try multiple slug variants to match files even if the DB name is long
+  function slugVariants(name){
+    const a = slugify(name);                 // full
+    const b = slugify(normalizeTitle(name)); // stripped
+    const parts = a.split('-');
+    const c = parts.slice(0, 2).join('-');   // first two words
+    return Array.from(new Set([a, b, c].filter(Boolean)));
+  }
+
+  // Candidate sources: override(any variant) → DB url → /img/menu/<variant>.<ext>
+  function candidateSources(it){
+    const list = [];
+    const variants = slugVariants(it.name);
+
+    variants.forEach(slug => { if (IMAGE_OVERRIDES[slug]) list.push(IMAGE_OVERRIDES[slug]); });
+
+    const trimmed = (it.image_url || '').trim();
+    if (trimmed) list.push(trimmed);
+
+    variants.forEach(slug => {
+      const base = '/web-user/img/menu/' + slug;
+      EXT_PREFS.forEach(ext => list.push(`${base}.${ext}`));
+    });
+
+    return Array.from(new Set(list));
+  }
+
+  function attachImageWithFallback(img, it){
+    const sources = candidateSources(it);
+    let idx = 0;
+    function tryNext(){
+      if (idx >= sources.length){ img.src = placeholder; return; }
+      img.src = sources[idx++];
+    }
+    img.onerror = tryNext;
+    tryNext();
+  }
+  /* --------------------------------------------- */
+
+  // Per-item timers for quick controls auto-hide
+  const ctrlTimers = Object.create(null);
+
+  function getQty(id){
+    const c = readCart(); const line = c.find(x=>x.item_id===id);
+    return line ? line.qty : 0;
+  }
+
+  function updateBothCounts(id){
+    const qty = getQty(id);
+    const countBtn  = document.getElementById(`count-${id}`);
+    const ctrlCount = document.getElementById(`ctrl-count-${id}`);
+    if (countBtn)  countBtn.textContent  = qty;
+    if (ctrlCount) ctrlCount.textContent = qty;
+  }
+
+  function showControls(id){
+    const plus = document.getElementById(`plus-${id}`);
+    const countBtn = document.getElementById(`count-${id}`);
+    const ctrl = document.getElementById(`ctrl-${id}`);
+
+    updateBothCounts(id); // preserve qty
+
+    if (plus) plus.style.display = 'none';
+    if (countBtn) countBtn.classList.remove('show');
+    if (ctrl){
+      ctrl.classList.add('show');
+      if (ctrlTimers[id]) clearTimeout(ctrlTimers[id]);
+      ctrlTimers[id] = setTimeout(()=>hideControls(id), 5000);
+    }
+  }
+
+  function hideControls(id){
+    const plus = document.getElementById(`plus-${id}`);
+    const countBtn = document.getElementById(`count-${id}`);
+    const ctrl = document.getElementById(`ctrl-${id}`);
+    if (!(plus && countBtn && ctrl)) return;
+
+    ctrl.classList.remove('show');
+    const qty = getQty(id);
+    updateBothCounts(id);
+
+    if (qty > 0) { countBtn.classList.add('show'); plus.style.display = 'none'; }
+    else { plus.style.display = ''; countBtn.classList.remove('show'); }
+  }
+
+  function addToCart(item){
+    const cart = readCart();
+    const idx = cart.findIndex(x => x.item_id === item.item_id);
+    if (idx >= 0) cart[idx].qty += 1;
+    else cart.push({ item_id: item.item_id, name: item.name, price: Number(item.price), image_url: item.image_url || '', qty: 1 });
+    writeCart(cart); renderCart(); updateBothCounts(item.item_id);
+    showControls(item.item_id);
+  }
+  function inc(id){
+    const c = readCart(); const i = c.find(x=>x.item_id===id);
+    if(i){ i.qty++; writeCart(c); renderCart(); updateBothCounts(id); showControls(id); }
+  }
+  function dec(id){
+    const c = readCart(); const i = c.find(x=>x.item_id===id);
+    if(!i) return;
+    i.qty--;
+    if(i.qty<=0){ c.splice(c.indexOf(i),1); }
+    writeCart(c); renderCart(); updateBothCounts(id);
+    hideControls(id);
+  }
+  function removeLine(id){
+    const c = readCart().filter(x=>x.item_id!==id);
+    writeCart(c); renderCart(); updateBothCounts(id);
+    hideControls(id);
+  }
+
+  // ===== RENDER MENU LIST =====
+  const listEl = document.getElementById('menu-list');
+  const placeholder = "data:image/svg+xml;utf8," + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='320'>
+      <rect width='100%' height='100%' fill='#eee'/>
+      <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle'
+            fill='#999' font-size='18' font-family='Arial'>No image</text>
+     </svg>`);
+
+  function makeRow(it){
+    const row = document.createElement('div');
+    row.className = 'menu-row';
+
+    const details = document.createElement('div');
+    details.className = 'details';
+    details.innerHTML = `
+      <div class="title">${it.name}</div>
+      <div class="price">Tk ${Number(it.price).toFixed(0)}</div>
+      ${it.description ? `<div class="desc">${it.description}</div>` : '' }
+    `;
+
+    const photoWrap = document.createElement('div');
+    photoWrap.className = 'photo-wrap';
+
+    const img = document.createElement('img');
+    img.alt = it.name || 'Dish';
+    attachImageWithFallback(img, it);
+
+    // Favorite heart (top-right)
+    const favBtn = document.createElement('button');
+    favBtn.className = 'fav-btn';
+    favBtn.id = `fav-${it.item_id}`;
+    favBtn.title = 'Add to favorites';
+    favBtn.setAttribute('aria-pressed', 'false');
+    // simple heart glyph (keeps it small and crisp)
+    favBtn.innerHTML = '❤';
+    favBtn.addEventListener('click', (e) => { e.preventDefault(); toggleFav(it.item_id); });
+
+    // Default "+" button (bottom-right)
+    const plus = document.createElement('button');
+    plus.className = 'plus-btn';
+    plus.id = `plus-${it.item_id}`;
+    plus.innerText = '+';
+    plus.addEventListener('click', (e)=>{ e.preventDefault(); addToCart(it); });
+
+    // Round count button (click to reveal controls)
+    const countBtn = document.createElement('button');
+    countBtn.className = 'count-btn';
+    countBtn.id = `count-${it.item_id}`;
+    countBtn.textContent = '0';
+    countBtn.addEventListener('click', (e)=>{ e.preventDefault(); showControls(it.item_id); });
+
+    // Quick controls (− count +) shown for 5s after change
+    const ctrl = document.createElement('div');
+    ctrl.className = 'quick-ctrl';
+    ctrl.id = `ctrl-${it.item_id}`;
+    ctrl.innerHTML = `
+      <span class="ctrl-btn" aria-label="decrease">−</span>
+      <span class="ctrl-count" id="ctrl-count-${it.item_id}">0</span>
+      <span class="ctrl-btn" aria-label="increase">+</span>
+    `;
+    const [ctrlMinus,,ctrlPlus] = ctrl.children;
+    ctrlMinus.addEventListener('click', (e)=>{ e.preventDefault(); dec(it.item_id); });
+    ctrlPlus .addEventListener('click', (e)=>{ e.preventDefault(); inc(it.item_id); });
+
+    photoWrap.append(img, favBtn, plus, countBtn, ctrl);
+    row.append(details, photoWrap);
+
+    // Initial state from cart & favorites
+    const qty = getQty(it.item_id);
+    if (qty > 0) { plus.style.display = 'none'; countBtn.classList.add('show'); }
+    else { countBtn.classList.remove('show'); plus.style.display = ''; }
+    updateBothCounts(it.item_id);
+    updateFavButton(it.item_id);
+
+    return row;
+  }
+
+  async function loadMenu(){
+    try {
+      const res = await fetch(`${window.API_BASE}/menu.php`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Failed to load menu');
+      const items = json.data || [];
+      listEl.innerHTML = items.length ? '' : '<div class="muted">No menu items available.</div>';
+      items.forEach(it => { const row = makeRow(it); listEl.appendChild(row); });
+    } catch (e) {
+      console.error(e);
+      listEl.innerHTML = '<div class="muted">Could not load menu. Please try again later.</div>';
+    }
+  }
+
+  // ===== RENDER CART SIDEBAR =====
+  const linesEl = document.getElementById('cart-lines');
+  const subtotalEl = document.getElementById('subtotal');
+  const deliveryEl = document.getElementById('delivery');
+  const serviceEl  = document.getElementById('service');
+  const grandEl    = document.getElementById('grand');
+  const DELIVERY_FEE = 40, SERVICE_FEE = 4;
+  const money = n => '৳' + Number(n).toFixed(0);
+
+  function renderCart(){
+    const cart = readCart(); linesEl.innerHTML = ''; let subtotal = 0;
+
+    cart.forEach(line => {
+      subtotal += line.price * line.qty;
+
+      const row = document.createElement('div'); row.className = 'cart-line';
+
+      const img = document.createElement('img');
+      attachImageWithFallback(img, line);
+
+      const title = document.createElement('div');
+      title.innerHTML = `<div class="cart-title">${line.name}</div><div class="muted">Tk ${Number(line.price).toFixed(0)}</div>`;
+
+      const right = document.createElement('div'); right.className = 'qty-controls';
+      right.innerHTML = `
+        <span class="qty-btn">−</span>
+        <span class="qty-num">${line.qty}</span>
+        <span class="qty-btn">+</span>
+        <span class="trash">🗑️</span>
+      `;
+      const [minus,,plus,trash] = right.children;
+      minus.onclick = ()=>{ dec(line.item_id); updateBothCounts(line.item_id); showControls(line.item_id); };
+      plus .onclick = ()=>{ inc(line.item_id); updateBothCounts(line.item_id); showControls(line.item_id); };
+      trash.onclick = ()=> removeLine(line.item_id);
+
+      row.append(img, title, right);
+      linesEl.append(row);
+    });
+
+    const total = subtotal + DELIVERY_FEE + SERVICE_FEE;
+    subtotalEl.textContent = money(subtotal);
+    deliveryEl.textContent = money(DELIVERY_FEE);
+    serviceEl.textContent  = money(SERVICE_FEE);
+    grandEl.textContent    = money(total);
+  }
+
+  // --- NEW: compute grand total from current cart and redirect with total param
+  function computeGrandFromCart(){
+    const cart = readCart() || [];
+    let subtotal = 0;
+    cart.forEach(line => {
+      subtotal += Number(line.price || 0) * Number(line.qty || 0);
+    });
+    const total = subtotal + DELIVERY_FEE + SERVICE_FEE;
+    // ensure integer number (same formatting as you're using)
+    return Number(total);
+  }
+
+  // redirect to payment.html including total so payment page can display same final number
+  document.getElementById('review-btn').onclick = (e) => {
+    e.preventDefault();
+    const grand = computeGrandFromCart();
+    // redirect and include total in query string (payment.html can read this)
+    window.location.href = `/web-user/payment.html?total=${encodeURIComponent(grand)}`;
+  };
+
+  (async function init(){
+    setHeaderCartCount();
+    await loadMenu();
+    renderCart();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+/* ===============================
+   ZykaHouse • Warm Gourmet Theme (Menu Interface)
+   =============================== */
+
+:root{
+  /* Core palette */
+  --bg:         #fff8ef;
+  --surface:    #ffffff;
+  --line:       #e5e7eb;
+  --text:       #1f2937;
+  --muted:      #6b7280;
+
+  /* Brand accents */
+  --brand:      #ff7a1a;
+  --brand-700:  #ff6a00;
+  --gold:       #ffbf47;
+  --rose:       #ffded6;
+
+  /* Supporting accent (fresh herb) */
+  --accent:     #2e8c46;
+  --accent-700: #25733a;
+
+  --radius:     16px;
+  --shadow-1:   0 2px 8px rgba(0,0,0,0.08);
+  --shadow-2:   0 4px 12px rgba(0,0,0,0.12);
+  --shadow-in:  inset 0 1px 0 rgba(255,255,255,.7);
+}
+
+/* Resets */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  background: #fafafa;
+  color: #1a1a1a;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========== Header / Hero ========== */
+.hero{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:14px;
+  align-items:center;
+  background:
+    linear-gradient(180deg, #fff4e6 0%, #fff8ef 100%),
+    var(--bg);
+  border-bottom:1px solid var(--line);
+  padding:16px;
+  position:sticky; top:0; z-index:30;
+  backdrop-filter: saturate(1.2) blur(6px);
+}
+.brand{
+  font-weight:800;
+  font-size:20px;
+  display:flex; align-items:center; gap:8px;
+}
+.nav-right{display:flex;align-items:center;gap:12px}
+
+/* Buttons */
+.btn{
+  border:0;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-700) 100%);
+  color:#fff;
+  padding:10px 12px;
+  border-radius:12px;
+  cursor:pointer;
+  box-shadow: var(--shadow-1);
+  transition: transform .08s ease, box-shadow .18s ease, opacity .18s ease;
+}
+.btn:hover{ transform: translateY(-1px); box-shadow: var(--shadow-2); }
+.btn:active{ transform: translateY(0); box-shadow: var(--shadow-1); }
+.btn.small{ padding:6px 10px }
+.btn-cta{
+  justify-self:center;
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-700) 100%);
+  color:#fff;
+  border:0; border-radius:999px;
+  padding:12px 22px; font-weight:800;
+  letter-spacing:.2px;
+  box-shadow: var(--shadow-1);
+  transition: transform .08s ease, box-shadow .18s ease;
+}
+.btn-cta:hover{ transform: translateY(-1px); box-shadow: var(--shadow-2); }
+
+/* Layout */
+.shell{max-width:1100px;margin:0 auto;padding:18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.row{grid-template-columns:1fr}.btn-cta{width:100%}}
+
+/* Cards */
+.card{
+  background: var(--surface);
+  border:1px solid var(--line);
+  border-radius: var(--radius);
+  padding:16px;
+  box-shadow: var(--shadow-1);
+  position:relative;
+  overflow:clip;
+}
+.card::after{
+  content:"";
+  position:absolute; inset:0 0 auto 0; height:4px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity:.5;
+}
+
+/* Common blocks */
+.stack{display:flex;flex-direction:column;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.order{
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px;
+  background:#fff;
+  box-shadow: var(--shadow-in);
+}
+.small{font-size:.9rem;color:var(--muted)}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+
+/* Badges used in tracking/history render */
+.badge{
+  display:inline-block;
+  border-radius:999px;
+  padding:3px 8px;
+  font-size:.85rem;
+  background:#fff6eb;
+  border:1px solid #ffd7a6;
+  color:#8a5200;
+}
+
+/* Footer */
+.foot{
+  text-align:center;
+  padding:24px;
+  color:var(--muted);
+  font-size:.9rem;
+}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+.card, .order{ animation: fadeIn .22s ease both }

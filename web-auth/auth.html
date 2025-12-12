@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZykaHouse • Login / Signup</title>
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+<div class="hero-banner">
+  <h2>Artwork of Homemade Luxury</h2>
+</div>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="brand">
+      <span class="logo">🍲</span>
+      <h1>ZykaHouse</h1>
+      <p class="subtitle">Homemade • Healthy • Delivered</p>
+    </div>
+
+    <div class="tabs">
+      <button id="tab-login" class="active">Log in</button>
+      <button id="tab-signup">Sign up</button>
+    </div>
+
+    <!-- Role switch (applies to SIGNUP only) -->
+    <div class="role-switch">
+      <button type="button" class="role-btn active" data-role="customer">User</button>
+      <button type="button" class="role-btn" data-role="chef">Chef</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" class="form-section">
+      <label for="login-email">Email</label>
+      <input id="login-email" name="email" type="email" required>
+
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" minlength="6" required>
+
+      <button class="btn" type="submit">Log in</button>
+      <div id="login-msg" class="error"></div>
+    </form>
+
+    <!-- Signup Form -->
+    <form id="signup-form" class="form-section" style="display:none;">
+      <label for="su-name">Full name</label>
+      <input id="su-name" name="name" required>
+
+      <label for="su-email">Email</label>
+      <input id="su-email" name="email" type="email" required>
+
+      <label for="su-password">Password</label>
+      <input id="su-password" name="password" type="password" minlength="6" required>
+
+      <!-- hidden role value kept in sync by role buttons -->
+      <input type="hidden" id="su-role" value="customer">
+      <p class="small">Signing up as: <strong id="role-label">User</strong></p>
+
+      <button class="btn" type="submit">Create account</button>
+      <div id="signup-msg" class="error"></div>
+    </form>
+
+  </div>
+</div>
+
+<div class="food-art-strip">
+  <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c" />
+  <img src="https://images.unsplash.com/photo-1478145046317-39f10e56b5e9" />
+  <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836" />
+  <img src="https://images.unsplash.com/photo-1514512364185-4c2b1cb240d6" />
+</div>
+
+<script>
+  window.API_BASE = 'http://localhost/php-api';
+</script>
+<script src="auth.js"></script>
+
+</body>
+</html>

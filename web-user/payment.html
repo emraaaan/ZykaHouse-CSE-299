@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ZykaHouse • Payment</title>
+  <link rel="stylesheet" href="user.css"/>
+  <style>
+    /* small styling tweaks so the numbers align nicely */
+    .pm-line { display:flex; align-items:center; gap:12px; }
+    .pm-line .small { color: #6b7280; }
+    .bold { font-weight:700; }
+    .stack { display:flex; flex-direction:column; gap:10px; }
+    .actions { display:flex; gap:10px; }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <div class="brand">🥗 ZykaHouse</div>
+  <div></div>
+  <nav class="nav-right">
+    <a class="btn small" href="/web-user/dashboard.html">← Back to Dashboard</a>
+    <span class="cart-pill">🛒 <span id="cart-count">0</span></span>
+  </nav>
+
+  <h2>Payment</h2>
+  <p>Choose a method and confirm your order.</p>
+</header>
+
+<main class="shell">
+  <section class="row">
+    <!-- Left: methods -->
+    <div class="card">
+      <h3>Payment Method</h3>
+      <div class="stack" id="pm-methods">
+        <label class="pm-line"><input type="radio" name="paymethod" value="bkash"> <span>Bkash</span></label>
+        <label class="pm-line"><input type="radio" name="paymethod" value="nagad"> <span>Nagad</span></label>
+        <label class="pm-line"><input type="radio" name="paymethod" value="rocket"> <span>Rocket</span></label>
+        <label class="pm-line"><input type="radio" name="paymethod" value="visa"> <span>Visa Card</span></label>
+        <label class="pm-line"><input type="radio" name="paymethod" value="cod"> <span>Cash on Delivery (COD)</span></label>
+
+        <div id="cod-note" class="small" style="display:none;">
+          Note: Cash on Delivery adds an extra <strong>৳10</strong> service charge.
+          <label style="display:block;margin-top:8px">
+            <input type="checkbox" id="cod-agree"> I agree to the COD charge (+৳10)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: summary -->
+    <div class="card">
+      <h3>Order Summary</h3>
+      <div class="stack">
+        <!-- We will show the passed total as "Subtotal" visually, but behaviourally this
+             acts as the base total (includes delivery and service if passed from menu.html) -->
+        <div class="pm-line"><span class="small">Subtotal</span> <strong style="margin-left:auto" id="sum-subtotal">৳0</strong></div>
+
+        <!-- COD line only visible when COD selected -->
+        <div class="pm-line" id="sum-codline" style="display:none;">
+          <span class="small">COD charge</span> <strong style="margin-left:auto" id="sum-codfee">+৳10</strong>
+        </div>
+
+        <div class="pm-line"><span class="bold">Grand Total</span> <strong style="margin-left:auto" id="sum-grand">৳0</strong></div>
+      </div>
+
+      <div class="actions" style="margin-top:12px;">
+        <button class="btn" id="btn-cancel">Cancel</button>
+        <button class="btn-cta" id="btn-pay" disabled>Pay Now</button>
+      </div>
+
+      <p class="small" id="pay-msg" style="margin-top:8px;"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">© <span id="year"></span> ZykaHouse</footer>
+
+<script>
+  // Basics
+  window.API_BASE = 'http://localhost/php-api';
+  try { window.CURRENT_USER = window.CURRENT_USER || JSON.parse(localStorage.getItem('CURRENT_USER')); } catch {}
+  if (!window.CURRENT_USER) {
+    // if user not logged in, send them to auth (same behavior as before)
+    location.href = '/web-auth/auth.html';
+  }
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // cart badge (unchanged)
+  (function(){
+    const el=document.getElementById('cart-count'); if(!el) return;
+    let cart=[]; try{cart=JSON.parse(localStorage.getItem('cart')||'[]')}catch{}
+    el.textContent = cart.reduce((s,i)=>s+(Number(i.qty)||0),0);
+  })();
+</script>
+
+<script>
+/* payment-page.js inline — updated to use `?total=` when present and to keep COD logic */
+
+/* CONFIG - keep DELIVERY/SERVICE here as fallback */
+const DELIVERY_FEE = 40;
+const SERVICE_FEE = 4;
+const COD_FEE = 10;
+
+const q = new URLSearchParams(location.search);
+const paramTotal = q.get('total'); // this is what menu.html now sends
+
+// Elements
+const subtotalEl = document.getElementById('sum-subtotal');
+const codLineEl  = document.getElementById('sum-codline');
+const codFeeEl   = document.getElementById('sum-codfee');
+const grandEl    = document.getElementById('sum-grand');
+const payMsgEl   = document.getElementById('pay-msg');
+const btnPay     = document.getElementById('btn-pay');
+const btnCancel  = document.getElementById('btn-cancel');
+const codNote    = document.getElementById('cod-note');
+const codAgree   = document.getElementById('cod-agree');
+const payRadios  = Array.from(document.querySelectorAll('input[name="paymethod"]'));
+
+let baseTotal = 0; // base amount (already includes delivery+service if passed from menu.html)
+let currentGrand = 0;
+
+// Format helper
+function money(n){ return '৳' + Number(n||0).toFixed(0); }
+
+// Fallback: compute subtotal from cart + delivery + service (only used if ?total not present)
+function computeFallbackTotal(){
+  let cart=[]; try{ cart = JSON.parse(localStorage.getItem('cart')||'[]'); }catch(e){ cart = []; }
+  let subtotal = 0;
+  cart.forEach(it => { subtotal += Number(it.price || 0) * Number(it.qty || 0); });
+  return subtotal + DELIVERY_FEE + SERVICE_FEE;
+}
+
+// Initialize baseTotal
+if (paramTotal && !Number.isNaN(Number(paramTotal))) {
+  baseTotal = Math.round(Number(paramTotal));
+} else {
+  baseTotal = Math.round(computeFallbackTotal());
+}
+
+// Display base amount in UI (we show it in "Subtotal" because you requested not to list delivery/service)
+subtotalEl.textContent = money(baseTotal);
+
+// Initially grand = base
+currentGrand = baseTotal;
+grandEl.textContent = money(currentGrand);
+
+// Helper to update grand total when COD toggled
+function updateGrandForCOD(checked){
+  if (checked) {
+    codLineEl.style.display = '';
+    currentGrand = baseTotal + COD_FEE;
+  } else {
+    codLineEl.style.display = 'none';
+    currentGrand = baseTotal;
+  }
+  grandEl.textContent = money(currentGrand);
+}
+
+// Enable/disable Pay button according to selected method and COD agreement
+function refreshPayButtonState(){
+  const sel = document.querySelector('input[name="paymethod"]:checked');
+  if (!sel) {
+    btnPay.disabled = true;
+    return;
+  }
+  if (sel.value === 'cod') {
+    // For COD require checkbox agreement before enabling pay
+    btnPay.disabled = !codAgree.checked;
+  } else {
+    btnPay.disabled = false;
+  }
+}
+
+// radio change handler
+payRadios.forEach(r => r.addEventListener('change', (e) => {
+  if (e.target.value === 'cod') {
+    codNote.style.display = '';
+    // show COD line only if user already checked the checkbox
+    updateGrandForCOD(codAgree.checked);
+  } else {
+    codNote.style.display = 'none';
+    // ensure cod checkbox not interfering
+    updateGrandForCOD(false);
+  }
+  refreshPayButtonState();
+}));
+
+// COD checkbox handler
+codAgree?.addEventListener('change', (e) => {
+  // only apply COD extra when the COD radio is selected
+  const sel = document.querySelector('input[name="paymethod"]:checked');
+  if (sel && sel.value === 'cod') {
+    updateGrandForCOD(e.target.checked);
+  } else {
+    updateGrandForCOD(false);
+  }
+  refreshPayButtonState();
+});
+
+// Cancel button -> go back to menu (keeps cart)
+btnCancel.addEventListener('click', (e) => {
+  e.preventDefault();
+  window.location.href = '/web-user/menu.html';
+});
+
+// Pay now -> create order via API
+btnPay.addEventListener('click', async (e) => {
+  e.preventDefault();
+  btnPay.disabled = true;
+  payMsgEl.textContent = 'Processing payment...';
+
+  try {
+    // Get cart items
+    let cart = [];
+    try {
+      cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    } catch(e) {
+      cart = [];
+    }
+
+    if (cart.length === 0) {
+      payMsgEl.textContent = 'Your cart is empty.';
+      btnPay.disabled = false;
+      return;
+    }
+
+    // Get selected payment method
+    const method = (document.querySelector('input[name="paymethod"]:checked')||{}).value || 'cod';
+    
+    // Get user address
+    const address = window.CURRENT_USER?.address || 'Not specified';
+
+    // Prepare items for API (map to expected format)
+    const items = cart.map(item => ({
+      item_id: item.item_id || item.menu_item_id,
+      menu_item_id: item.item_id || item.menu_item_id,
+      qty: item.qty || item.quantity || 1,
+      quantity: item.qty || item.quantity || 1,
+      price: Number(item.price) || 0
+    }));
+
+    // Create payload
+    const payload = {
+      user_id: window.CURRENT_USER?.user_id || window.USER_ID || 0,
+      method: method,
+      items: items,
+      address: address,
+      total: currentGrand
+    };
+
+    if (!payload.user_id) {
+      payMsgEl.textContent = 'Please log in to place an order.';
+      btnPay.disabled = false;
+      return;
+    }
+
+    // Call checkout API
+    const res = await fetch(`${window.API_BASE}/payment/checkout.php`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Order creation failed');
+    }
+
+    // Success: clear cart and redirect
+    localStorage.removeItem('cart');
+    payMsgEl.textContent = 'Payment complete — redirecting…';
+    
+    // Redirect to dashboard with success message
+    const redirectUrl = `/web-user/dashboard.html?paid=1&method=${encodeURIComponent(method)}&total=${encodeURIComponent(currentGrand)}&order_id=${data.order_id || ''}`;
+    setTimeout(() => window.location.href = redirectUrl, 700);
+  } catch (err) {
+    console.error('Payment error:', err);
+    payMsgEl.textContent = 'Payment failed: ' + (err.message || 'Please try again.');
+    btnPay.disabled = false;
+  }
+});
+
+// initial UI state
+codNote.style.display = 'none';
+codLineEl.style.display = 'none';
+codFeeEl.textContent = '+৳' + COD_FEE;
+refreshPayButtonState();
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ZykaHouse • Dashboard</title>
+  <link rel="stylesheet" href="user.css"/>
+  <style>
+    /* Payment success banner */
+    .pay-banner {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 18px;
+      z-index: 9999;
+      background: var(--surface, #fff);
+      color: inherit;
+      border: 1px solid var(--ring, #ddd);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.2);
+      padding: 10px 14px;
+      font-size: .95rem;
+    }
+    .pay-banner .small { opacity: .8; font-size: .85rem; }
+
+    /* HEADER AREA */
+    header.hero {
+      background: var(--surface, #fff);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      position: sticky; top: 0; z-index: 1000;
+      padding: 12px 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+
+    /* Left: welcome */
+    #welcome {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      justify-self: start;
+    }
+
+    /* Center: brand */
+    .brand {
+      justify-self: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+
+    /* Right: nav buttons */
+    .nav-right {
+      justify-self: end;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    /* Horizontal scroll food list */
+    .menu-scroll {
+      display: flex; gap: 16px; overflow-x: auto; scroll-behavior: smooth; padding: 10px 2px;
+    }
+    .menu-scroll::-webkit-scrollbar { height: 8px; }
+    .menu-scroll::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 4px; }
+
+    .menu-item {
+      flex: 0 0 220px;
+      border: 1px solid var(--ring, #e5e7eb);
+      border-radius: 14px;
+      background: var(--surface, #fff);
+      box-shadow: 0 4px 16px rgba(0,0,0,.06);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.2s ease;
+    }
+    .menu-item:hover { transform: scale(1.05); }
+    .menu-item img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .menu-item .info { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .menu-item .name { font-weight: 600; }
+    .menu-item .meta { font-size: .9rem; opacity: .85; }
+  </style>
+</head>
+
+<body>
+<header class="hero">
+  <!-- Left: Welcome -->
+  <h2 id="welcome">Welcome!</h2>
+
+  <!-- Center: Brand -->
+  <div class="brand">🥗 ZykaHouse</div>
+
+  <!-- Right: Cart + Profile + Logout -->
+  <nav class="nav-right">
+    <span class="cart-pill">🛒 <span id="cart-count">0</span></span>
+
+    <!-- ADDED: Favorites button (opens favorites page) -->
+    <a class="btn small" href="/web-user/favorites.html" title="Open Favorites">❤ Favorites</a>
+
+    <a class="btn small" id="open-profile" href="/web-user/profile.php">Profile</a>
+    <button class="btn small" onclick="logout()">Logout</button>
+  </nav>
+</header>
+
+<main class="shell">
+
+  <!-- Food List (Horizontal Scroll) -->
+  <section class="row" id="menu-list">
+    <div class="card" style="width:100%;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="margin:0;">Food List</h3>
+        <button class="btn-cta" id="open-menu">Explore Menu</button>
+      </div>
+
+      <div class="menu-scroll">
+        <!-- Chicken Biryani -->
+        <div class="menu-item">
+          <img src="img/chicken-biryani.jpg" alt="Chicken Biryani">
+          <div class="info">
+            <div class="name">Chicken Biryani</div>
+            <div class="meta">Aromatic basmati rice with spiced chicken</div>
+          </div>
+        </div>
+
+        <!-- Kacchi Biryani -->
+        <div class="menu-item">
+          <img src="img/kacchi-biryani.jpg" alt="Kacchi Biryani">
+          <div class="info">
+            <div class="name">Kacchi Biryani</div>
+            <div class="meta">Dhaka-style kacchi with tender mutton & potato</div>
+          </div>
+        </div>
+
+        <!-- Beef Tehari -->
+        <div class="menu-item">
+          <img src="img/beef-tehari.jpg" alt="Beef Tehari">
+          <div class="info">
+            <div class="name">Beef Tehari</div>
+            <div class="meta">Fragrant rice cooked with beef & spices</div>
+          </div>
+        </div>
+
+        <!-- Haleem -->
+        <div class="menu-item">
+          <img src="img/haleem.jpg" alt="Haleem">
+          <div class="info">
+            <div class="name">Haleem</div>
+            <div class="meta">Slow-cooked lentils & meat, rich and hearty</div>
+          </div>
+        </div>
+
+        <!-- Bhuna Khichuri -->
+        <div class="menu-item">
+          <img src="img/bhuna-khichuri.jpg" alt="Bhuna Khichuri">
+          <div class="info">
+            <div class="name">Bhuna Khichuri</div>
+            <div class="meta">Comforting moong dal & rice with spices</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Order Tracking + Favorites -->
+  <section class="row">
+    <div class="card flex">
+      <h3>Order Tracking</h3>
+      <div id="orders" class="stack"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3>Favorites</h3>
+
+        <!-- Open Favorites link in the Favorites card header -->
+        <div>
+          <a class="btn small" href="/web-user/favorites.html">Open Favorites</a>
+        </div>
+      </div>
+      <div id="favs" class="grid"></div>
+    </div>
+  </section>
+
+  <!-- Order History (Payment card removed from dashboard) -->
+  <section class="row">
+    <div class="card">
+      <h3>Order History</h3>
+      <div id="history" class="stack"></div>
+    </div>
+  </section>
+
+  <!-- Quick Review -->
+  <section class="row">
+    <div class="card">
+      <h3>Quick Review</h3>
+      <form id="review-form" class="stack">
+        <select id="rv-item" required><option value="">Select a dish…</option></select>
+        <div class="stars-wrap">
+          <div id="rv-stars" class="stars" role="radiogroup"></div>
+          <span id="rv-stars-label" class="stars-note">Choose a rating</span>
+        </div>
+        <textarea id="rv-comment" rows="3" placeholder="Write a short comment…"></textarea>
+        <button class="btn" type="submit">Submit Review</button>
+        <p class="small" id="rv-msg"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">© <span id="year"></span> ZykaHouse</footer>
+
+<!-- ===== SCRIPTS ===== -->
+<script>
+  window.API_BASE = 'http://localhost/php-api';
+
+  if (!window.CURRENT_USER) {
+    try { window.CURRENT_USER = JSON.parse(localStorage.getItem('CURRENT_USER')); } catch(e){}
+  }
+  if (!window.CURRENT_USER) window.location.href = '/web-auth/auth.html';
+  if ((window.CURRENT_USER?.role || '').toLowerCase() === 'chef')
+    window.location.href = '/web-chef/dashboard.html';
+
+  window.logout = function(){
+    localStorage.removeItem('CURRENT_USER');
+    window.location.href = '/web-auth/auth.html';
+  };
+
+  document.getElementById('welcome').textContent =
+    `Welcome, ${window.CURRENT_USER?.name || 'Guest'}!`;
+  document.getElementById('year').textContent = new Date().getFullYear();
+  window.USER_ID = window.CURRENT_USER?.user_id;
+
+  document.getElementById('open-menu')?.addEventListener('click', () => {
+    document.getElementById('menu-list')?.scrollIntoView({ behavior:'smooth' });
+  });
+
+  (function showPaymentBanner(){
+    const p = new URLSearchParams(location.search);
+    if (!p.get('paid')) return;
+    const total = p.get('total');
+    const method = (p.get('method')||'').toUpperCase();
+    const div = document.createElement('div');
+    div.className = 'pay-banner';
+    div.innerHTML = `<strong>Payment successful</strong> — ${method}${total?` • ৳${Number(total).toFixed(0)}`:''}
+                     <div class="small">Thanks! Your order will be processed shortly.</div>`;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 4200);
+    history.replaceState({}, '', location.pathname);
+  })();
+</script>
+
+<script src="/common/auth-guard.js"></script>
+<script src="user.js"></script>
+
+<!-- === NEW: non-destructive redirect for Explore Menu (keeps your functions unchanged) === -->
+<script>
+  (function(){
+    const btn = document.getElementById('open-menu');
+    if (!btn) return;
+
+    // Capture-phase listener so it runs before existing bubbling handler
+    btn.addEventListener('click', function(e){
+      // prevent the old smooth-scroll behavior on this click only
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      // go to the full Explore Menu page
+      window.location.href = '/web-user/menu.html';
+    }, true); // capture = true
+  })();
+</script>
+
+</body>
+</html>

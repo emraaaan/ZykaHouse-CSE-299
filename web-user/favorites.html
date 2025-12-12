@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ZykaHouse • Favorites</title>
+  <link rel="stylesheet" href="user.css"/>
+  <style>
+    /* ===== Favorites page design (matching menu.html style) ===== */
+    
+    /* Header matches menu.html */
+    header.hero {
+      background: var(--surface, #fff);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      position: sticky; top: 0; z-index: 1000;
+      padding: 12px 24px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+    
+    .brand {
+      justify-self: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+    
+    .nav-right {
+      justify-self: end;
+      display: flex; align-items: center; gap: 10px;
+    }
+    
+    /* Favorites grid - similar to menu grid */
+    .fav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .fav-grid { grid-template-columns: 1fr; }
+    }
+    
+    /* Favorite card */
+    .fav-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-1);
+      overflow: hidden;
+      transition: box-shadow 0.18s ease, transform 0.04s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .fav-card:hover {
+      box-shadow: var(--shadow-2);
+      transform: translateY(-2px);
+    }
+    
+    .fav-card-image {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      overflow: hidden;
+      background: #f3f4f6;
+    }
+    .fav-card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    
+    .fav-card-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    
+    .fav-card-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      color: var(--text);
+    }
+    
+    .fav-card-price {
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+    
+    .fav-card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+    
+    .fav-btn-action {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    
+    .fav-btn-action:hover {
+      background: var(--bg);
+      box-shadow: var(--shadow-1);
+    }
+    
+    .fav-btn-action.primary {
+      background: linear-gradient(180deg, var(--brand) 0%, var(--brand-700) 100%);
+      color: #fff;
+      border-color: var(--brand-700);
+    }
+    
+    .fav-btn-action.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-2);
+    }
+    
+    .fav-btn-action.danger {
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+    
+    .fav-btn-action.danger:hover {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    
+    .empty-state-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    
+    .empty-state-text {
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+    
+    /* Status message */
+    #status {
+      padding: 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    
+    /* Loading state */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <h2 id="welcome">❤ My Favorites</h2>
+  <div class="brand">🥗 ZykaHouse</div>
+  <nav class="nav-right">
+    <span class="cart-pill">🛒 <span id="cart-count">0</span></span>
+    <a class="btn small" href="dashboard.html">← Dashboard</a>
+    <a class="btn small" href="menu.html">Menu</a>
+  </nav>
+</header>
+
+<main class="shell">
+  <div id="status"></div>
+  <div id="fav-list" class="fav-grid"></div>
+</main>
+
+<footer class="foot">© <span id="year"></span> ZykaHouse</footer>
+
+<script>
+/* CONFIG */
+const API_BASE = 'http://localhost/php-api';
+window.API_BASE = API_BASE;
+
+// Initialize year
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// Cart count
+function updateCartCount() {
+  try {
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const count = cart.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+    const el = document.getElementById('cart-count');
+    if (el) el.textContent = String(count);
+  } catch(e) {}
+}
+updateCartCount();
+setInterval(updateCartCount, 1500);
+
+function getCurrentUserId(){
+  // Try window.USER_ID first (set by dashboard.html)
+  if (typeof window.USER_ID !== 'undefined' && window.USER_ID) return Number(window.USER_ID);
+  
+  // Try CURRENT_USER.user_id (standard format)
+  if (window.CURRENT_USER && window.CURRENT_USER.user_id) return Number(window.CURRENT_USER.user_id);
+  
+  // Try CURRENT_USER.id (alternative format)
+  if (window.CURRENT_USER && window.CURRENT_USER.id) return Number(window.CURRENT_USER.id);
+  
+  // Try to load from localStorage
+  if (!window.CURRENT_USER) {
+    try {
+      window.CURRENT_USER = JSON.parse(localStorage.getItem('CURRENT_USER') || 'null');
+      if (window.CURRENT_USER && window.CURRENT_USER.user_id) return Number(window.CURRENT_USER.user_id);
+      if (window.CURRENT_USER && window.CURRENT_USER.id) return Number(window.CURRENT_USER.id);
+    } catch(e) {}
+  }
+  
+  // Fallback to other localStorage keys
+  const cand = localStorage.getItem('user_id') || localStorage.getItem('uid') || null;
+  return cand ? Number(cand) : null;
+}
+
+const placeholder = "data:image/svg+xml;utf8," + encodeURIComponent(
+ `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='320'>
+   <rect width='100%' height='100%' fill='#eee'/>
+   <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#999' font-size='18' font-family='Arial'>No image</text>
+ </svg>`);
+
+// Image fallback helper (from menu.html)
+const IMAGE_OVERRIDES = {
+  'chicken-cutlet': '/web-user/img/menu/chicken-cutlet.jpeg',
+  'beef-shashlik': '/web-user/img/menu/beef-shashlik.jpeg',
+  'vegetable-roll': '/web-user/img/menu/vegetable-roll.jpeg',
+  'chicken-sandwich': '/web-user/img/menu/chicken-sandwich.jpeg',
+  'paratha-with-chicken-curry': '/web-user/img/menu/paratha-with-chicken-curry.jpeg',
+  'paratha-with-beef-bhuna': '/web-user/img/menu/paratha-with-beef-bhuna.jpeg',
+  'tandoori-roti': '/web-user/img/menu/tandoori-roti.jpeg',
+  'daal-fry': '/web-user/img/menu/Daal-Fry.jpeg',
+  'mixed-vegetable-curry': '/web-user/img/menu/mixed-vegetable-curry.jpeg',
+  'dim-bharta': '/web-user/img/menu/dim-bharta.jpeg',
+  'egg-bhuna': '/web-user/img/menu/egg-bhuna.jpeg',
+  'nona-ilish-vorta': '/web-user/img/menu/nona-ilish-vorta.jpeg',
+  'begun-bharta': '/web-user/img/menu/begun-bharta.jpeg',
+  'alu-bharta': '/web-user/img/menu/alu-harta.jpeg',
+  'potol-vaja': '/web-user/img/menu/potol-vaja.png',
+  'chicken-butter-masala': '/web-user/img/menu/chicken-butter-masala.jpeg',
+  'chicken-rezala': '/web-user/img/menu/chicken-rezala.jpeg',
+  'chicken-korma': '/web-user/img/menu/chicken-orma.jpeg',
+  'mutton-curry': '/web-user/img/menu/mutton-curry.jpeg',
+  'beef-curry': '/web-user/img/menu/beef-curry.jpeg',
+  'chicken-grill': '/web-user/img/menu/chicken-grill.jpeg',
+  'broiler-chicken-curry': '/web-user/img/menu/broiler-chicken-curry.jpeg',
+  'chicken-jhal-fry': '/web-user/img/menu/chicken-jhal-fry.jpeg',
+  'beef-bhuna': '/web-user/img/menu/beef-bhuna.jpeg',
+  'chicken-roast': '/web-user/img/menu/chicken-roast.jpeg',
+  'chicken-curry': '/web-user/img/menu/chicken-curry.jpeg',
+  'khichuri-with-chicken-roast': '/web-user/img/menu/khichuri-with-chicken-roast.jpeg',
+  'khichuri-with-beef-curry': '/web-user/img/menu/khichuri-with-beef-curry.jpeg',
+  'plain-bhuna-khichuri': '/web-user/img/menu/Plain-bhuna-khichuri.jpeg',
+  'mutton-haleem': '/web-user/img/menu/Mutton-Haleem.jpeg',
+  'beef-haleem-with-tandoori-roti': '/web-user/img/menu/Beef-Haleem-with-Tandoori-Roti.jpeg',
+  'morog-polao': '/web-user/img/menu/Morog-Polao.jpeg',
+  'egg-tehari': '/web-user/img/menu/Egg-Tehari.jpeg',
+  'chicken-tehari': '/web-user/img/menu/Chicken-Tehari.jpeg'
+};
+
+function slugify(name) {
+  return String(name)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase()
+    .replace(/&/g,'and')
+    .replace(/[^a-z0-9\s-]/g,'')
+    .trim()
+    .replace(/\s+/g,'-');
+}
+
+function normalizeTitle(name) {
+  let s = String(name);
+  s = s.replace(/\([^)]*\)/g, ' ');
+  s = s.replace(/[–—]/g, '-');
+  s = s.replace(/-\s*.*/, ' ');
+  s = s.replace(/\s{2,}/g, ' ');
+  return s.trim();
+}
+
+function slugVariants(name) {
+  const a = slugify(name);
+  const b = slugify(normalizeTitle(name));
+  const parts = a.split('-');
+  const c = parts.slice(0, 2).join('-');
+  return Array.from(new Set([a, b, c].filter(Boolean)));
+}
+
+function candidateSources(it) {
+  const list = [];
+  const variants = slugVariants(it.name);
+  variants.forEach(slug => { if (IMAGE_OVERRIDES[slug]) list.push(IMAGE_OVERRIDES[slug]); });
+  const trimmed = (it.image_url || '').trim();
+  if (trimmed) list.push(trimmed);
+  variants.forEach(slug => {
+    const base = '/web-user/img/menu/' + slug;
+    ['webp','jpg','jpeg','png'].forEach(ext => list.push(`${base}.${ext}`));
+  });
+  return Array.from(new Set(list));
+}
+
+function attachImageWithFallback(img, it) {
+  const sources = candidateSources(it);
+  let idx = 0;
+  function tryNext() {
+    if (idx >= sources.length) { img.src = placeholder; return; }
+    img.src = sources[idx++];
+  }
+  img.onerror = tryNext;
+  tryNext();
+}
+
+async function tryJsonFetch(url, opts) {
+  try {
+    const res = await fetch(url, opts);
+    if (!res.ok) throw new Error('Network: ' + res.status);
+    return await res.json();
+  } catch(e) {
+    console.error(url, e);
+    throw e;
+  }
+}
+
+/* RENDER */
+const listEl = document.getElementById('fav-list');
+const statusEl = document.getElementById('status');
+
+function makeCard(item) {
+  const id = item.menu_item_id || item.item_id;
+  const card = document.createElement('div');
+  card.className = 'fav-card';
+  
+  // Image
+  const imageWrap = document.createElement('div');
+  imageWrap.className = 'fav-card-image';
+  const img = document.createElement('img');
+  img.alt = item.name || 'Dish';
+  attachImageWithFallback(img, item);
+  imageWrap.appendChild(img);
+  
+  // Content
+  const content = document.createElement('div');
+  content.className = 'fav-card-content';
+  
+  const title = document.createElement('div');
+  title.className = 'fav-card-title';
+  title.textContent = item.name || 'Dish';
+  
+  const price = document.createElement('div');
+  price.className = 'fav-card-price';
+  price.textContent = `৳${Number(item.price || 0).toFixed(0)}`;
+  
+  // Actions
+  const actions = document.createElement('div');
+  actions.className = 'fav-card-actions';
+  
+  const viewBtn = document.createElement('button');
+  viewBtn.className = 'fav-btn-action primary';
+  viewBtn.textContent = 'View in Menu';
+  viewBtn.addEventListener('click', () => {
+    window.location.href = 'menu.html';
+  });
+  
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'fav-btn-action danger';
+  removeBtn.textContent = 'Remove';
+  removeBtn.addEventListener('click', async () => {
+    const uid = getCurrentUserId();
+    if (uid) {
+      try {
+        await tryJsonFetch(`${API_BASE}/favourite.php`, {
+          method: 'DELETE',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ user_id: uid, menu_item_id: id })
+        });
+      } catch(err) {
+        console.warn('Could not remove favorite on server:', err);
+      }
+    }
+    
+    // Remove from localStorage
+    try {
+      const favsData = localStorage.getItem('favs');
+      if (favsData) {
+        const curr = JSON.parse(favsData);
+        if (curr.length > 0 && typeof curr[0] === 'object' && curr[0].item_id !== undefined) {
+          const filtered = curr.filter(x => Number(x.item_id) !== Number(id));
+          localStorage.setItem('favs', JSON.stringify(filtered));
+        }
+      }
+    } catch(e) {}
+    
+    try {
+      const oldFavs = JSON.parse(localStorage.getItem('favorites') || '[]').map(Number);
+      const filtered = oldFavs.filter(x => x !== Number(id));
+      localStorage.setItem('favorites', JSON.stringify(filtered));
+    } catch(e) {}
+    
+    card.remove();
+    if (listEl.children.length === 0) {
+      showEmptyState();
+    }
+  });
+  
+  actions.appendChild(viewBtn);
+  actions.appendChild(removeBtn);
+  
+  content.appendChild(title);
+  content.appendChild(price);
+  content.appendChild(actions);
+  
+  card.appendChild(imageWrap);
+  card.appendChild(content);
+  
+  return card;
+}
+
+function showEmptyState() {
+  listEl.innerHTML = `
+    <div class="empty-state" style="grid-column: 1 / -1;">
+      <div class="empty-state-icon">❤️</div>
+      <div class="empty-state-title">No favorites yet</div>
+      <div class="empty-state-text">Start adding dishes to your favorites by clicking the heart icon on any menu item.</div>
+      <a href="menu.html" class="btn-cta" style="display:inline-block;margin-top:8px;">Explore Menu</a>
+    </div>
+  `;
+}
+
+/* LOAD */
+async function loadFavorites() {
+  listEl.innerHTML = '';
+  statusEl.textContent = '';
+  const uid = getCurrentUserId();
+  
+  console.log('Loading favorites, user_id:', uid);
+
+  // PRIORITY 1: If logged in, try to load from server API first (source of truth)
+  if (uid) {
+    statusEl.textContent = 'Loading favorites...';
+    try {
+      const json = await tryJsonFetch(`${API_BASE}/favourite.php?user_id=${uid}`);
+      const favs = json.favorites || [];
+      if (favs.length > 0) {
+        statusEl.textContent = '';
+        favs.forEach(it => listEl.appendChild(makeCard(it)));
+        // Also sync to localStorage for offline access
+        try {
+          const favsForStorage = favs.map(f => ({
+            item_id: f.menu_item_id || f.item_id,
+            name: f.name || 'Dish',
+            price: f.price || 0,
+            image_url: f.image_url || ''
+          }));
+          localStorage.setItem('favs', JSON.stringify(favsForStorage));
+        } catch(e) {
+          console.warn('Could not save favorites to localStorage:', e);
+        }
+        return;
+      }
+      // If API returns empty, continue to check localStorage as fallback
+    } catch(e) {
+      console.error('Error loading favorites from server:', e);
+      // Continue to localStorage fallback
+    }
+  }
+
+  // PRIORITY 2: Try to load from localStorage - check both formats
+  let localFavs = [];
+  let localFavIds = [];
+  
+  try {
+    // Check for 'favs' format (full objects from menu.js)
+    const favsData = localStorage.getItem('favs');
+    if (favsData) {
+      localFavs = JSON.parse(favsData);
+      // Check if it's array of objects or array of IDs
+      if (localFavs.length > 0 && typeof localFavs[0] === 'object' && localFavs[0].item_id !== undefined) {
+        // Full object format - use directly
+        statusEl.textContent = '';
+        localFavs.forEach(it => {
+          const item = {
+            menu_item_id: it.item_id || it.menu_item_id,
+            item_id: it.item_id || it.menu_item_id,
+            name: it.name || 'Dish',
+            price: it.price || 0,
+            image_url: it.image_url || ''
+          };
+          listEl.appendChild(makeCard(item));
+        });
+        
+        // Sync to server if logged in
+        if (uid) {
+          localFavs.forEach(async (fav) => {
+            try {
+              await tryJsonFetch(`${API_BASE}/favourite.php`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ user_id: uid, menu_item_id: fav.item_id })
+              });
+            } catch(e) {}
+          });
+        }
+        return;
+      }
+    }
+    
+    // Check for 'favorites' format (array of IDs from menu.html)
+    const favIdsData = localStorage.getItem('favorites');
+    if (favIdsData) {
+      localFavIds = JSON.parse(favIdsData).map(Number).filter(id => !isNaN(id));
+      console.log('Found favorites IDs:', localFavIds);
+    }
+  } catch(e) {
+    console.error('Error reading favorites from localStorage:', e);
+  }
+  
+  console.log('localFavs (objects):', localFavs);
+  console.log('localFavIds (IDs):', localFavIds);
+
+  // If we have favorite IDs, fetch full details from menu API
+  if (localFavIds.length > 0) {
+    statusEl.textContent = 'Loading favorites...';
+    try {
+      // Try menu.php first (used by menu.html)
+      let menuRes;
+      try {
+        menuRes = await tryJsonFetch(`${API_BASE}/menu.php`);
+      } catch(e) {
+        // Fallback to menu/list.php (used by menu.js)
+        menuRes = await tryJsonFetch(`${API_BASE}/menu/list.php`);
+        if (menuRes.menu) {
+          menuRes = { ok: true, data: menuRes.menu };
+        }
+      }
+      
+      const items = (menuRes.ok ? (menuRes.data || []) : (menuRes.menu || []));
+      const picked = items.filter(it => {
+        const itemId = Number(it.item_id || it.menu_item_id);
+        return localFavIds.indexOf(itemId) !== -1;
+      });
+      
+      if (!picked.length) {
+        statusEl.textContent = '';
+        showEmptyState();
+        return;
+      }
+      
+      statusEl.textContent = '';
+      picked.forEach(it => {
+        const item = {
+          menu_item_id: it.item_id || it.menu_item_id,
+          item_id: it.item_id || it.menu_item_id,
+          name: it.name || 'Dish',
+          price: it.price || 0,
+          image_url: it.image_url || ''
+        };
+        listEl.appendChild(makeCard(item));
+      });
+      
+      // Sync to server if logged in
+      if (uid) {
+        localFavIds.forEach(async (favId) => {
+          try {
+            await tryJsonFetch(`${API_BASE}/favourite.php`, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({ user_id: uid, menu_item_id: favId })
+            });
+          } catch(e) {}
+        });
+      }
+      return;
+    } catch(e) {
+      console.error('Error loading menu for favorites:', e);
+      statusEl.textContent = 'Could not load menu to show favorites.';
+      showEmptyState();
+      return;
+    }
+  }
+
+  // No favorites found anywhere
+  statusEl.textContent = '';
+  showEmptyState();
+}
+
+/* boot */
+// Initialize CURRENT_USER if not already set
+if (!window.CURRENT_USER) {
+  try {
+    window.CURRENT_USER = JSON.parse(localStorage.getItem('CURRENT_USER') || 'null');
+    if (window.CURRENT_USER && window.CURRENT_USER.user_id) {
+      window.USER_ID = window.CURRENT_USER.user_id;
+    }
+  } catch(e) {
+    console.warn('Could not load CURRENT_USER:', e);
+  }
+}
+
+loadFavorites();
+</script>
+</body>
+</html>
